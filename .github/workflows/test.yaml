@@ -25,6 +25,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. シェルスクリプトと設定ファイルの静的構文・Lint検証
+      - name: Run static syntax and lint checks
+        run: |
+          bash -n setup.sh scripts/opam-packages.sh scripts/check-opam-packages.sh
+          zsh -n .zshrc .config/zsh/.zshrc
+
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install shellcheck
+          fi
+          shellcheck -x setup.sh scripts/check-opam-packages.sh
+
+          ruby -ryaml -e 'YAML.load_file(".github/workflows/test.yaml")'
+
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          for path in [
+              ".config/nvim/lazyvim.json",
+              ".config/nvim/lazy-lock.json",
+              ".config/nvim/.neoconf.json",
+          ]:
+              json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+
+          for path in ["vscode/settings.json", "vscode/keybindings.json"]:
+              text = pathlib.Path(path).read_text(encoding="utf-8")
+              cleaned = re.sub(r"(?m)^\s*//.*$", "", text)
+              json.loads(cleaned)
+
+          if sys.version_info >= (3, 11):
+              import tomllib
+              for path in [
+                  ".config/mise/config.toml",
+                  ".config/starship/starship.toml",
+                  ".config/codex/config.toml",
+                  ".config/nvim/stylua.toml",
+              ]:
+                  tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+          else:
+              raise SystemExit(f"Python 3.11+ is required for TOML validation, got {sys.version}")
+          PY
+
       - name: Free up disk space on CI runner
         run: |
           echo "CI環境の空き容量を確保するために不要なプリインストールアプリを削除します..."
@@ -34,7 +78,39 @@ jobs:
           echo "現在のディスク空き容量:"
           df -h
 
-      # 2. setup.sh を実行する
+      # 3. 隔離した一時 HOME で --dry-run の無副作用性と引数検証を確認する
+      - name: Verify --dry-run and argument validation
+        run: |
+          chmod +x setup.sh
+          DRY_HOME="${{ runner.temp }}/dry-run-home"
+          rm -rf "$DRY_HOME"
+          mkdir -p "$DRY_HOME"
+
+          HOME="$DRY_HOME" DOTFILES_DIR="$PWD" ./setup.sh --dry-run
+          test -z "$(find "$DRY_HOME" -mindepth 1)"
+
+          # 相対パス指定でも物理絶対パスへ正規化されること
+          REPO_ROOT="$(pwd -P)"
+          DRY_REL_OUT=$(HOME="$DRY_HOME" ./setup.sh . --dry-run)
+          printf '%s\n' "$DRY_REL_OUT" | grep -Fq "$REPO_ROOT/.zshrc"
+          test -z "$(find "$DRY_HOME" -mindepth 1)"
+
+          # 引数順によらず --dry-run が機能すること
+          HOME="$DRY_HOME" ./setup.sh "$PWD" --dry-run
+          test -z "$(find "$DRY_HOME" -mindepth 1)"
+
+          # 未知のオプション（誤打）が本番実行されず非ゼロ終了すること
+          if HOME="$DRY_HOME" ./setup.sh --dryrun; then
+            echo "未知オプション --dryrun が失敗しませんでした" >&2
+            exit 1
+          fi
+          test -z "$(find "$DRY_HOME" -mindepth 1)"
+
+          # --help が副作用なく終了すること
+          HOME="$DRY_HOME" ./setup.sh --help
+          test -z "$(find "$DRY_HOME" -mindepth 1)"
+
+      # 4. setup.sh を本実行する（1回目）
       - name: Run setup.sh
         # CIではbrew bundleを検証しつつ、重い言語環境構築だけをスキップする
         env:
@@ -44,13 +120,10 @@ jobs:
           SKIP_OCAML_SETUP: "1"
           SKIP_MISE_INSTALL: "1"
         run: |
-          # 実行権限を付与
-          chmod +x setup.sh
-          
           # CI環境なので --dry-run はつけず、brew bundle まで本実行する
           DOTFILES_DIR="$PWD" ./setup.sh
 
-      # 3. プロキシは実行せず、Elan 本体と default 設定だけを確認する
+      # 5. プロキシは実行せず、Elan 本体と default 設定だけを確認する
       - name: Verify Elan setup without downloading Lean
         env:
           ELAN_HOME: ${{ runner.temp }}/elan
@@ -69,12 +142,44 @@ jobs:
             exit 1
           fi
 
-      # 4. compiler はビルドせず、setup.sh と共有する package 定義の依存解決だけを確認する
+      # 6. 2回目実行でべき等性（不要なバックアップ増なし・Elan維持）を確認する
+      - name: Verify setup.sh idempotency on second run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ELAN_HOME: ${{ runner.temp }}/elan
+          SKIP_OCAML_SETUP: "1"
+          SKIP_MISE_INSTALL: "1"
+        run: |
+          BEFORE_LIST="${{ runner.temp }}/backups-before.txt"
+          AFTER_LIST="${{ runner.temp }}/backups-after.txt"
+          if [ -d "$HOME/.dotfiles-backup" ]; then
+            find "$HOME/.dotfiles-backup" | sort > "$BEFORE_LIST"
+          else
+            : > "$BEFORE_LIST"
+          fi
+
+          DOTFILES_DIR="$PWD" ./setup.sh
+
+          if [ -d "$HOME/.dotfiles-backup" ]; then
+            find "$HOME/.dotfiles-backup" | sort > "$AFTER_LIST"
+          else
+            : > "$AFTER_LIST"
+          fi
+
+          diff -u "$BEFORE_LIST" "$AFTER_LIST"
+
+          grep -Eq '^[[:space:]]*default_toolchain[[:space:]]*=[[:space:]]*"leanprover/lean4:stable"[[:space:]]*$' "$ELAN_HOME/settings.toml"
+          if [ -d "$ELAN_HOME/toolchains" ] && find "$ELAN_HOME/toolchains" -mindepth 1 -print -quit | grep -q .; then
+            echo "2回目実行後に Lean toolchain がダウンロードされています: $ELAN_HOME/toolchains" >&2
+            exit 1
+          fi
+
+      # 7. compiler はビルドせず、setup.sh と共有する package 定義の依存解決だけを確認する
       - name: Check opam package resolution
         timeout-minutes: 5
         run: ./scripts/check-opam-packages.sh
 
-      # 5. (オプション) もしエラーが起きたら、ログファイルの中身を表示する
+      # 8. (オプション) もしエラーが起きたら、ログファイルの中身を表示する
       - name: Show log file on failure
         if: failure()
         run: |
