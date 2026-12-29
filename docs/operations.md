@@ -108,7 +108,7 @@ metaocamlopt -o example.native example.ml
 dune build --watch --terminal-persistence=clear-on-rebuild
 ```
 
-`ocamlformat` は導入しますが、グローバルの保存時フォーマットは無効です。プロジェクトルートに `.ocamlformat` を用意し、必要なプロジェクトだけ workspace 設定で `editor.formatOnSave` を有効にします。MetaOCaml 固有構文は通常の OCaml LSP や ocamlformat でエラーになる可能性があります。
+`ocamlformat` を導入し、VS Code の `[ocaml]` 設定では `ocamllabs.ocaml-platform` を既定フォーマッタとして `editor.formatOnSave` を有効にしています。各プロジェクトルートに `.ocamlformat` を用意して運用してください。フォーマットを無効にしたいプロジェクトや、通常の OCaml LSP / `ocamlformat` でエラーになり得る MetaOCaml 固有構文を扱う場合は、workspace 設定で個別に `editor.formatOnSave` を無効化します。
 
 現在の通常環境を確認します。
 
@@ -194,13 +194,18 @@ rules の `decision = "allow"` は、対象コマンドを sandbox 外で承認�
 4. `./setup.sh --dry-run` で実行予定を確認する。
 5. 必要に応じて `./setup.sh` を実行する。
 
-シンボリックリンクを作る場合は、原則として `ln -snf` を使います。
+シンボリックリンクを作る場合は、`setup.sh` の `link_dotfile`（内部で `execute_cmd ln -snf`）を使います。
 
 ```bash
-execute_cmd "ln -snf \"$DOTFILES_DIR/.config/example/config\" \"$HOME/.config/example/config\""
+execute_cmd mkdir -p "$HOME/.config/example"
+link_dotfile "$DOTFILES_DIR/.config/example/config" "$HOME/.config/example/config"
 ```
 
-初回配置だけにしたい設定は、既存ファイルがない場合のみ `cp` する形にします。
+初回配置だけにしたい設定は、`seed_dotfile`（既存ファイルがない場合のみ `execute_cmd cp`）を使います。
+
+```bash
+seed_dotfile "$DOTFILES_DIR/.config/example/config.toml" "$HOME/.config/example/config.toml" "Example config"
+```
 
 ## 変更後の確認
 
