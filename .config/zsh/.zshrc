@@ -3,7 +3,9 @@ export LANG=ja_JP.UTF-8
 export EDITOR="nvim"
 
 #### starship
-eval "$(starship init zsh)"
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
 
 #### mise/codex
 # Codex opens this dotfiles repo in fresh worktrees. In that context, mise
@@ -28,9 +30,9 @@ _mise_set_codex_dotfiles_ceiling
 add-zsh-hook chpwd _mise_set_codex_dotfiles_ceiling
 
 #### autosuggestions
-source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-#### fast syntax highlighting
-source $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+if [[ -n "${HOMEBREW_PREFIX:-}" && -r "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
 
 # ==========================================
 # Completion settings
@@ -55,7 +57,7 @@ bindkey "^[[B" down-line-or-beginning-search
 WORDCHARS=''
 
 #### Apply hidden sources (ignored by Git; e.g., secrets or machine-specific)
-#### It recursively reads all .zsh files in the hidden/ 
+#### It reads all top-level .zsh files in hidden/
 HIDDEN_ALIASES_DIR="$HOME/.config/zsh/hidden"
 if [ -d "$HIDDEN_ALIASES_DIR" ]; then
   for f in "$HIDDEN_ALIASES_DIR"/*.zsh(N); do
@@ -91,7 +93,9 @@ metautop() {
 # ==========================================
 # mise (環境構築・バージョン管理)
 # ==========================================
-eval "$(mise activate zsh)"
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
 
 # Homebrew専用のクリーンなPATHでBrewfileを出力する
 alias brew-dump='env PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" brew bundle dump --force'
@@ -113,3 +117,11 @@ setopt SHARE_HISTORY
 
 # cdで移動するたびに履歴を保存し、「cd -[Tab]」で過去のディレクトリにアクセスできるようにする
 setopt AUTO_PUSHD
+
+# ==========================================
+# zsh-syntax-highlighting
+# ==========================================
+# ZLE ウィジェット（compinit や履歴検索キーバインド等）の定義後に読み込む必要があるため末尾に配置する
+if [[ -n "${HOMEBREW_PREFIX:-}" && -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+  source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+fi
