@@ -167,7 +167,7 @@ append_line_if_missing() {
 install_homebrew() {
   local installer_url="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
   if [ "$DRY_RUN" -eq 1 ]; then
-    printf '[DRY-RUN] /bin/bash -c "$(curl -fsSL %s)"\n' "$installer_url"
+    printf '[DRY-RUN] /bin/bash -c "%s"\n' "\$(curl -fsSL $installer_url)"
     return 0
   fi
   /bin/bash -c "$(curl -fsSL "$installer_url")"
@@ -598,17 +598,22 @@ opam_is_initialized() {
 
 opam_switch_exists() {
   local switch_name="$1"
+  local switches
 
-  opam --cli=2.1 switch list --short --safe 2>/dev/null | grep -Fxq "$switch_name"
+  switches=$(opam --cli=2.1 switch list --short --safe 2>/dev/null) || return 1
+  grep -Fxq "$switch_name" <<< "$switches"
 }
 
 validate_default_ocaml_switch() {
-  if opam --cli=2.1 list \
+  local installed
+
+  installed=$(opam --cli=2.1 list \
       --switch="$OCAML_SWITCH" \
       --installed \
       --short \
       base-metaocaml-ocamlfind \
-      --safe 2>/dev/null | grep -Fxq "base-metaocaml-ocamlfind"; then
+      --safe 2>/dev/null) || installed=""
+  if grep -Fxq "base-metaocaml-ocamlfind" <<< "$installed"; then
     echo "$OCAML_SWITCH switch が MetaOCaml 環境になっています。" >&2
     echo "通常 OCaml 用の $OCAML_SWITCH switch を別途用意してから再実行してください。" >&2
     return 1
@@ -616,12 +621,15 @@ validate_default_ocaml_switch() {
 }
 
 validate_metaocaml_switch() {
-  if ! opam --cli=2.1 list \
+  local installed
+
+  installed=$(opam --cli=2.1 list \
       --switch="$METAOCAML_SWITCH" \
       --installed \
       --short \
       "$METAOCAML_COMPILER" \
-      --safe 2>/dev/null | grep -Fxq "ocaml-variants"; then
+      --safe 2>/dev/null) || installed=""
+  if ! grep -Fxq "ocaml-variants" <<< "$installed"; then
     echo "$METAOCAML_SWITCH switch は $METAOCAML_COMPILER を使用していません。" >&2
     echo "既存 switch は変更しません。名前または compiler を確認してください。" >&2
     return 1

@@ -34,11 +34,23 @@ jobs:
           if ! command -v shellcheck >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install shellcheck
           fi
-          shellcheck -x setup.sh scripts/check-opam-packages.sh
+          shellcheck -x -P SCRIPTDIR setup.sh scripts/check-opam-packages.sh
 
           ruby -ryaml -e 'YAML.load_file(".github/workflows/test.yaml")'
 
-          python3 - <<'PY'
+          PYTHON_BIN=""
+          for candidate in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+            if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import tomllib' >/dev/null 2>&1; then
+              PYTHON_BIN="$candidate"
+              break
+            fi
+          done
+          if [ -z "$PYTHON_BIN" ]; then
+            echo "Python 3.11+ (with tomllib) is required for TOML validation" >&2
+            exit 1
+          fi
+
+          "$PYTHON_BIN" - <<'PY'
           import json
           import pathlib
           import re
