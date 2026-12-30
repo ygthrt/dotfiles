@@ -25,16 +25,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. シェルスクリプトと設定ファイルの静的構文・Lint検証
+      # 2. セットアップの回帰テストと静的検証
+      - name: Check shell syntax and setup regressions
+        run: /bin/bash scripts/check-setup.sh
+
       - name: Run static syntax and lint checks
         run: |
-          bash -n setup.sh scripts/opam-packages.sh scripts/check-opam-packages.sh
-          zsh -n .zshrc .config/zsh/.zshrc
-
           if ! command -v shellcheck >/dev/null 2>&1; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install shellcheck
           fi
-          shellcheck -x -P SCRIPTDIR setup.sh scripts/check-opam-packages.sh
+          shellcheck -x -P SCRIPTDIR setup.sh scripts/setup-homebrew.sh scripts/check-opam-packages.sh scripts/check-setup.sh
 
           ruby -ryaml -e 'YAML.load_file(".github/workflows/test.yaml")'
 

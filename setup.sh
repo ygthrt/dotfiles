@@ -135,44 +135,6 @@ run_and_log() {
   return 0
 }
 
-# 同一行の重複追記を防ぎつつファイル末尾へ 1 行追記する
-append_line_if_missing() {
-  local line="$1"
-  local file="$2"
-
-  if [ -e "$file" ] || [ -L "$file" ]; then
-    if [ ! -f "$file" ] || [ ! -r "$file" ]; then
-      echo "エラー: 追記先ファイルを読み取れません: $file" >&2
-      return 1
-    fi
-    if grep -Fqx -- "$line" "$file"; then
-      if [ "$DRY_RUN" -eq 1 ]; then
-        echo "[DRY-RUN] スキップ: $file には既に追記済みです: $line"
-      else
-        echo "スキップ: $file には既に追記済みです: $line"
-      fi
-      return 0
-    fi
-  fi
-
-  if [ "$DRY_RUN" -eq 1 ]; then
-    printf '[DRY-RUN] %s へ追記予定: %s\n' "$file" "$line"
-    return 0
-  fi
-
-  printf '%s\n' "$line" >> "$file"
-}
-
-# Homebrew 公式インストーラは dry-run 時に curl を評価させないため専用関数に分離する
-install_homebrew() {
-  local installer_url="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
-  if [ "$DRY_RUN" -eq 1 ]; then
-    printf '[DRY-RUN] /bin/bash -c "%s"\n' "\$(curl -fsSL $installer_url)"
-    return 0
-  fi
-  /bin/bash -c "$(curl -fsSL "$installer_url")"
-}
-
 # backup utility
 BACKUP_DIR="$HOME/.dotfiles-backup"
 canonical_path() {
@@ -466,22 +428,11 @@ BREW_PREFIX="$DEFAULT_BREW_PREFIX"
 if command -v brew >/dev/null 2>&1; then
   BREW_PREFIX=$(brew --prefix)
   echo "Homebrew は既にインストールされています。スキップします。"
-elif [ -x "$DEFAULT_BREW_PREFIX/bin/brew" ]; then
-  echo "既存の Homebrew を検出しました（PATH 未設定）: $DEFAULT_BREW_PREFIX/bin/brew"
-  BREW_SHELLENV_LINE="eval \"\$($DEFAULT_BREW_PREFIX/bin/brew shellenv)\""
-  append_line_if_missing "$BREW_SHELLENV_LINE" "$HOME/.zprofile"
-  if [ "$DRY_RUN" -eq 0 ]; then
-    eval "$("$DEFAULT_BREW_PREFIX/bin/brew" shellenv)"
-    BREW_PREFIX=$(brew --prefix)
-  fi
 else
-  echo "Homebrew が見つからないため、インストールします..."
-  ensure_sudo_session
-  install_homebrew
-  BREW_SHELLENV_LINE="eval \"\$($DEFAULT_BREW_PREFIX/bin/brew shellenv)\""
-  append_line_if_missing "$BREW_SHELLENV_LINE" "$HOME/.zprofile"
+  # shellcheck source=scripts/setup-homebrew.sh
+  source "$DOTFILES_DIR/scripts/setup-homebrew.sh"
+  configure_homebrew "$DEFAULT_BREW_PREFIX"
   if [ "$DRY_RUN" -eq 0 ]; then
-    eval "$("$DEFAULT_BREW_PREFIX/bin/brew" shellenv)"
     BREW_PREFIX=$(brew --prefix)
   fi
 fi
@@ -612,7 +563,10 @@ validate_default_ocaml_switch() {
       --installed \
       --short \
       base-metaocaml-ocamlfind \
-      --safe 2>/dev/null) || installed=""
+      --safe) || {
+    echo "$OCAML_SWITCH switch のパッケージ照会に失敗しました。" >&2
+    return 1
+  }
   if grep -Fxq "base-metaocaml-ocamlfind" <<< "$installed"; then
     echo "$OCAML_SWITCH switch が MetaOCaml 環境になっています。" >&2
     echo "通常 OCaml 用の $OCAML_SWITCH switch を別途用意してから再実行してください。" >&2
@@ -628,7 +582,10 @@ validate_metaocaml_switch() {
       --installed \
       --short \
       "$METAOCAML_COMPILER" \
-      --safe 2>/dev/null) || installed=""
+      --safe) || {
+    echo "$METAOCAML_SWITCH switch のパッケージ照会に失敗しました。" >&2
+    return 1
+  }
   if ! grep -Fxq "ocaml-variants" <<< "$installed"; then
     echo "$METAOCAML_SWITCH switch は $METAOCAML_COMPILER を使用していません。" >&2
     echo "既存 switch は変更しません。名前または compiler を確認してください。" >&2
