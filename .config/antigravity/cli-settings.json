@@ -1,0 +1,13 @@
+{
+  "agentMode": "",
+  "enableTerminalSandbox": true,
+  "toolPermission": "proceed-in-sandbox",
+  "notifications": true,
+  "permissions": {
+    "allow": [
+      "read_url(antigravity.google)"
+    ],
+    "ask": [],
+    "deny": []
+  }
+}

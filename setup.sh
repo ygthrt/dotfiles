@@ -377,6 +377,8 @@ execute_cmd mkdir -p "$HOME/.config/mise"
 execute_cmd mkdir -p "$HOME/.copilot"
 execute_cmd mkdir -p "$HOME/.codex"
 execute_cmd mkdir -p "$HOME/.codex/rules"
+execute_cmd mkdir -p "$HOME/.gemini/config"
+execute_cmd mkdir -p "$HOME/.gemini/antigravity-cli"
 
 # =========================================================
 # 2. シンボリックリンクの作成
@@ -411,6 +413,14 @@ seed_dotfile "$DOTFILES_DIR/.config/codex/config.toml" "$HOME/.codex/config.toml
 
 # Codex rules は sandbox 外実行の例外なので、初回だけ最小 seed を配置する
 seed_dotfile "$DOTFILES_DIR/.config/codex/rules/default.rules" "$HOME/.codex/rules/default.rules" "Codex rules"
+
+link_dotfile "$DOTFILES_DIR/.config/antigravity/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
+
+# Antigravity config はプラグイン状態やホスト名が混ざるため、初回だけ seed を配置する
+seed_dotfile "$DOTFILES_DIR/.config/antigravity/config.json" "$HOME/.gemini/config/config.json" "Antigravity config"
+
+# Antigravity CLI settings は対話承認ルールが追記されるため、初回だけ最小 seed を配置する
+seed_dotfile "$DOTFILES_DIR/.config/antigravity/cli-settings.json" "$HOME/.gemini/antigravity-cli/settings.json" "Antigravity CLI settings"
 
 # =========================================================
 # 3. Homebrew のインストールとパス設定

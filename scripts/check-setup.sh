@@ -134,6 +134,25 @@ for scenario in success default-error metaocaml-error wrong-default wrong-compil
       cat "$WORK/log" >&2
       fail "正常な空結果で停止しました"
     fi
+    [ -L "$home/.gemini/config/AGENTS.md" ] || fail "Antigravity AGENTS.md がシンボリックリンクではありません"
+    if [ ! -f "$home/.gemini/config/config.json" ] || [ -L "$home/.gemini/config/config.json" ]; then
+      fail "Antigravity config.json seed が通常ファイルとして配置されていません"
+    fi
+    if [ ! -f "$home/.gemini/antigravity-cli/settings.json" ] || [ -L "$home/.gemini/antigravity-cli/settings.json" ]; then
+      fail "Antigravity CLI settings.json seed が通常ファイルとして配置されていません"
+    fi
+    cmp -s "$ROOT/.config/antigravity/config.json" "$home/.gemini/config/config.json" || fail "Antigravity config.json の内容が seed と一致しません"
+    cmp -s "$ROOT/.config/antigravity/cli-settings.json" "$home/.gemini/antigravity-cli/settings.json" || fail "Antigravity CLI settings.json の内容が seed と一致しません"
+
+    # 再実行時に既存の seed 配置先（ローカル変更）が上書きされず、不要なバックアップも作られないことを確認する。
+    printf '{"local":true}\n' > "$home/.gemini/config/config.json"
+    printf '{"local":true}\n' > "$home/.gemini/antigravity-cli/settings.json"
+    env -i HOME="$home" PATH="$WORK/bin:$PATH" CASE="$scenario" \
+      SKIP_SUDO_KEEPALIVE=1 SKIP_MISE_INSTALL=1 DOTFILES_DIR="$ROOT" \
+      ./setup.sh > "$WORK/log-second" 2>&1 || fail "2回目の setup.sh が失敗しました"
+    [ ! -e "$home/.dotfiles-backup" ] || fail "2回目の setup.sh で不要なバックアップが作成されました"
+    grep -Fq '"local":true' "$home/.gemini/config/config.json" || fail "既存の Antigravity config.json が上書きされました"
+    grep -Fq '"local":true' "$home/.gemini/antigravity-cli/settings.json" || fail "既存の Antigravity CLI settings.json が上書きされました"
     continue
   fi
   [ "$result" != 0 ] && [ ! -e "$home/changes" ] || fail "opam の検証失敗後に続行しました ($scenario)"
