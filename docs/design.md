@@ -32,9 +32,11 @@
 
 `setup.sh` はこのリポジトリの中心的なセットアップ入口です。
 
-システム状態を変更するコマンドは、原則として `execute_cmd`、`run_and_log`、`run_cmd` などのドライラン対応ラッパーを経由します。
+システム状態を変更するコマンドは、原則として `execute_cmd`、`run_and_log`、`append_line_if_missing` などのドライラン対応ラッパーを経由します。`execute_cmd` と `run_and_log` は `eval` を使わず引数配列で直接実行し、クォート崩れや意図しないコマンド置換展開を防ぎます。
 
 `run_and_log` は実行中の進捗をターミナルに表示しながら、同じ出力をログファイルにも保存します。
+
+引数解析では `--dry-run` の位置を問わず受け付け、未知のオプションや存在しない `DOTFILES_DIR` は状態変更の前にエラー終了します。`DOTFILES_DIR` は物理絶対パスへ正規化し、相対パス指定による自己参照リンクを防ぎます。
 
 sudo 認証は必要に応じてセットアップ中だけ keep-alive します。`sudoers` や `NOPASSWD` などの恒久的な権限変更は行いません。
 
@@ -50,15 +52,15 @@ sudo 認証は必要に応じてセットアップ中だけ keep-alive します
 - パッケージインストール
 - 権限変更
 
-シンボリックリンクは、原則として `ln -snf` を使い、安全に上書きできる形にします。
+シンボリックリンクは、`link_dotfile`（内部でリンク元実在確認・既存リンクスキップ・バックアップ・`ln -snf` を実施）を使います。初回だけ配置する seed ファイルは `seed_dotfile` を使います。
 
-ファイルへ追記する場合は、同じ内容が重複しないようにします。
+ファイルへ追記する場合は、同じ内容が重複しないように `append_line_if_missing`（固定文字列の行完全一致 `grep -Fqx`）を使います。
 
 ```bash
-grep -q 'some setting' "$file" || echo 'some setting' >> "$file"
+append_line_if_missing 'some setting' "$file"
 ```
 
-`set -e` が有効な環境では、`grep` などが仕様上非ゼロを返す場合に注意します。
+`set -euo pipefail` が有効な環境では、未定義変数の参照や、`grep` などが仕様上非ゼロを返す場合に注意します。
 
 ## 設定ファイルの配置
 
@@ -139,7 +141,9 @@ GitHub Actions では、ユーザーの実環境とは異なるパス、権限�
 
 - `DOTFILES_DIR` を `~/dotfiles` に固定しない
 - CI の `$PWD` をリポジトリルートとして扱えるようにする
-- `set -e` 環境で非ゼロ終了する可能性のある処理を安全に扱う
+- `set -euo pipefail` 環境で未定義変数や非ゼロ終了する可能性のある処理を安全に扱う
+- 静的検証（`bash -n`、`zsh -n`、`shellcheck`、JSON/JSONC/TOML/YAML 構文検証）と隔離一時 `HOME` での `--dry-run` 無副作用・引数検証を行う
+- 本実行の後に 2 回目の `setup.sh` を実行し、不要なバックアップが増えないべき等性を確認する
 - `elan-init` とプロキシ、default 設定は実環境と同じ処理で確認し、`lean` と `lake` は実行せず Lean toolchain の取得を避ける
 - OCaml compiler のビルドは省略し、空の opam switch で solver だけを実行して package の存在と依存解決を確認する
 - CI 専用の特殊処理を増やしすぎず、実環境での自然な挙動を優先する

@@ -47,7 +47,7 @@ AI エージェントがこのリポジトリを編集する場合は、単に�
 
 `setup.sh` はこのリポジトリの中心的なセットアップ入口です。
 
-システム状態を変更するコマンドは、原則として直接実行せず、ドライラン対応のラッパー（例: `execute_cmd`, `run_and_log`, `run_cmd`）を経由してください。
+システム状態を変更するコマンドは、原則として直接実行せず、ドライラン対応のラッパー（`execute_cmd`, `run_and_log`, `append_line_if_missing`, `link_dotfile`, `seed_dotfile`）を経由してください。`execute_cmd` と `run_and_log` は `eval` を使わず引数配列で直接実行します。
 
 対象例:
 
@@ -65,19 +65,19 @@ AI エージェントがこのリポジトリを編集する場合は、単に�
 例:
 
 ```bash
-execute_cmd "mkdir -p \"$HOME/.config/example\""
-execute_cmd "ln -snf \"$DOTFILES_DIR/.config/example/config\" \"$HOME/.config/example/config\""
+execute_cmd mkdir -p "$HOME/.config/example"
+link_dotfile "$DOTFILES_DIR/.config/example/config" "$HOME/.config/example/config"
 ```
 
-シンボリックリンクは、原則として `ln -snf` を使い、安全に上書きできる形にしてください。
+シンボリックリンクは、原則として `link_dotfile`（内部で `ln -snf`）を使い、既存リンクのスキップ・バックアップ・リンク元実在確認を含めて安全に配置してください。
 
-ファイルへ追記する場合は、同じ内容が重複しないようにしてください。
+ファイルへ追記する場合は、同じ内容が重複しないように `append_line_if_missing`（固定文字列の完全行一致 `grep -Fqx`）を使ってください。
 
 ```bash
-grep -q 'some setting' "$file" || echo 'some setting' >> "$file"
+append_line_if_missing 'some setting' "$file"
 ```
 
-`set -e` が有効な環境では、`grep` などが仕様上非ゼロを返す場合に注意してください。
+`set -euo pipefail` が有効な環境では、未定義変数の参照（`${VAR:-}` の活用）や、`grep` などが仕様上非ゼロを返す場合のハンドリングに注意してください。
 
 ## パッケージ管理
 
@@ -94,6 +94,12 @@ brew-dump
 ```
 
 理由は、mise や npm など別の仕組みで管理しているツールが `Brewfile` に混入するのを避けるためです。
+
+### Elan (Lean 4)
+
+Homebrew は `elan-init` と公式 VS Code 拡張を管理し、Lean 4 の toolchain 自体は Elan が管理します。
+
+`setup.sh` は `default_toolchain` が未設定の場合のみ `leanprover/lean4:stable` を設定し、既存の default は変更しません。Lean 関連の変更では、Elan と Homebrew / mise の責務が重複しないようにしてください。
 
 ### mise
 
