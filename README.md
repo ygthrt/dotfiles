@@ -2,7 +2,7 @@
 
 macOS の開発環境を再現しやすくするための dotfiles リポジトリです。
 
-`setup.sh` で設定ファイルのリンク作成、Homebrew によるアプリ・CLI ツールの導入、Elan の初期設定、mise ツールの不足分インストール、通常 OCaml と MetaOCaml の環境構築を行います。
+`setup.sh` で設定ファイルのリンク作成と初期 seed（Codex / Antigravity）の配置、Homebrew によるアプリ・CLI ツールの導入、Elan の初期設定、mise ツールの不足分インストール、通常 OCaml と MetaOCaml の環境構築を行います。
 
 ## 対象環境
 

@@ -82,7 +82,7 @@ dotfiles で管理するもの、ツールごとに管理するもの、マシ�
 
 検討したいこと:
 
-- Homebrew、mise、opam、VS Code、Codex、shell 設定の責務境界を明文化する
+- Homebrew、Elan、mise、opam、VS Code、Codex、Antigravity、shell 設定の責務境界を明文化する
 - 既存の `Brewfile` と mise 設定に重複管理がないか確認する
 - public repository に置ける設定と hidden 設定に分ける基準を見直す
 - README / docs / AGENTS.md の説明が実装とずれていないか確認する

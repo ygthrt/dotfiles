@@ -84,7 +84,11 @@ Homebrew のインストール先は、実行時にアーキテクチャから�
 - Apple Silicon: `/opt/homebrew`
 - Intel Mac: `/usr/local`
 
-## Codex / AI エージェント設定
+## Codex / Antigravity / AI エージェント設定
+
+AI エージェント設定は、実行時状態が混ざらない汎用指示はシンボリックリンクにし、ローカル状態や許可ルールが追記される設定ファイルは初回だけ seed をコピーする方針で統一しています。
+
+### Codex
 
 Codex の最小初期設定は `.config/codex/config.toml` に置いています。
 
@@ -96,14 +100,27 @@ sandbox 内コマンドのネットワークは、rules ではなく `sandbox_wo
 
 汎用の AI エージェント向け指示は `.config/codex/AGENTS.md` に置き、`setup.sh` で `~/.codex/AGENTS.md` へシンボリックリンクします。
 
-リポジトリ直下の `AGENTS.md` は、この dotfiles リポジトリ固有の指示です。`~/.codex/AGENTS.md` は、Codex が参照する汎用指示として扱います。
+### Antigravity
+
+Antigravity 本体アプリ（`antigravity`）と CLI（`antigravity-cli` / `agy`）は Homebrew Cask で管理します。
+
+Antigravity 向けの汎用 AI エージェント指示は `.config/antigravity/AGENTS.md` に置き、`setup.sh` で `~/.gemini/config/AGENTS.md` へシンボリックリンクします。
+
+Antigravity アプリ・共通エージェントの最小初期設定は `.config/antigravity/config.json` に置き、`~/.gemini/config/config.json` が存在しない場合にだけコピーします。実運用ではプラグイン導入履歴やホスト名などのマシン固有状態が追記されるため、既存ファイルは上書きしません。初期 seed ではターミナルサンドボックスを有効化し、ワークスペース外のファイルアクセスは確認（`AGENT_SETTING_POLICY_ASK`）とします。
+
+`agy` CLI の最小初期設定は `.config/antigravity/cli-settings.json` に置き、`~/.gemini/antigravity-cli/settings.json` が存在しない場合にだけコピーします。対話承認時にローカル許可ルールが `permissions.allow` へ追記されるためシンボリックリンクにはせず、初期 seed ではサンドボックス内自動進行（`proceed-in-sandbox`）と空の `permissions` リストのみを置きます。
+
+### 共通の境界
+
+リポジトリ直下の `AGENTS.md` は、この dotfiles リポジトリ固有の指示です。`~/.codex/AGENTS.md` と `~/.gemini/config/AGENTS.md` は、それぞれ全プロジェクト共通の汎用指示として扱います。
 
 管理しないもの:
 
-- trusted projects などのディレクトリ信頼設定
-- `auth.json` などの認証情報
-- logs、sessions、cache、worktrees などの実行時データ
-- マシン固有の絶対パスを含む設定
+- trusted projects や `~/.gemini/config/projects/` などのプロジェクト別信頼・権限設定
+- `auth.json` や `~/.gemini/config/plugins/*/auth.json` などの認証情報
+- ローカル絶対パスや秘密変数を含み得る `~/.gemini/config/mcp_config.json`
+- logs、sessions、cache、worktrees、`brain/`、`conversations/` などの実行時データ
+- マシン固有の絶対パスやホスト名を含む設定
 
 ## パッケージ管理
 

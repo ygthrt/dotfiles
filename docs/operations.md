@@ -172,9 +172,12 @@ git grep -n -I -E "(gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKI
 
 ## AI エージェント指示の更新
 
-汎用の AI エージェント向け指示を変えたい場合は、`.config/codex/AGENTS.md` を編集します。`setup.sh` はこのファイルを `~/.codex/AGENTS.md` にシンボリックリンクします。
+汎用の AI エージェント向け指示を変えたい場合は、対象ツールの指示ファイルを編集します。
 
-リポジトリ固有の指示は、そのリポジトリの `AGENTS.md` に書きます。`~/.codex/AGENTS.md` には、Codex で使う基本方針だけを置きます。
+- Codex: `.config/codex/AGENTS.md`（`setup.sh` が `~/.codex/AGENTS.md` へシンボリックリンク）
+- Antigravity: `.config/antigravity/AGENTS.md`（`setup.sh` が `~/.gemini/config/AGENTS.md` へシンボリックリンク）
+
+リポジトリ固有の指示は、そのリポジトリの `AGENTS.md` に書きます。ホーム配下にリンクする `AGENTS.md` には、全プロジェクト共通で使う基本方針だけを置きます。
 
 ## Codex 設定 seed の更新
 
@@ -183,6 +186,14 @@ Codex の初期設定を変えたい場合は、`.config/codex/config.toml` を�
 Codex の rules seed は `.config/codex/rules/default.rules` を編集します。`setup.sh` は `~/.codex/rules/default.rules` が存在しない場合にだけコピーし、シンボリックリンクにはしません。
 
 rules の `decision = "allow"` は、対象コマンドを sandbox 外で承認なし実行する設定です。`node`、`bash`、`curl`、`python`、`npm` などの広い allow は避け、sandbox 内ネットワークは `features.network_proxy` のドメイン allowlist で管理します。
+
+## Antigravity 設定 seed の更新
+
+Antigravity アプリ・共通エージェントの初期設定を変えたい場合は `.config/antigravity/config.json` を、`agy` CLI の初期設定を変えたい場合は `.config/antigravity/cli-settings.json` を編集します。
+
+`setup.sh` はそれぞれ `~/.gemini/config/config.json` と `~/.gemini/antigravity-cli/settings.json` が存在しない場合にだけコピーし、既存のローカル設定は上書きしません。既に空の `{}` などで初期化済みのローカル環境に seed を反映したい場合は、既存内容を確認したうえで手動でコピーします。
+
+`cli-settings.json` の `permissions.allow` には、`bash`、`node`、`python`、`curl` などの広い許可ルールは置かず、ターミナルサンドボックス有効（`enableTerminalSandbox: true`）かつ `proceed-in-sandbox` を基本にします。また `~/.gemini/config/plugins/` 配下には各プラグインの `auth.json` が保存されるため、Git 管理対象には含めません。
 
 ## 新しい設定を管理対象に追加する
 
