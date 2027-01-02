@@ -1,0 +1,11 @@
+{
+  "agentMode": "auto",
+  "enableTerminalSandbox": true,
+  "toolPermission": "proceed-in-sandbox",
+  "notifications": true,
+  "permissions": {
+    "allow": [],
+    "ask": [],
+    "deny": []
+  }
+}
