@@ -57,6 +57,8 @@ jobs:
           import sys
 
           for path in [
+              ".config/antigravity/config.json",
+              ".config/antigravity/cli-settings.json",
               ".config/nvim/lazyvim.json",
               ".config/nvim/lazy-lock.json",
               ".config/nvim/.neoconf.json",
