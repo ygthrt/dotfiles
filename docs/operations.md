@@ -193,7 +193,7 @@ Antigravity アプリ・共通エージェントの初期設定を変えたい�
 
 `setup.sh` はそれぞれ `~/.gemini/config/config.json` と `~/.gemini/antigravity-cli/settings.json` が存在しない場合にだけコピーし、既存のローカル設定は上書きしません。既に空の `{}` などで初期化済みのローカル環境に seed を反映したい場合は、既存内容を確認したうえで手動でコピーします。
 
-`cli-settings.json` の `permissions.allow` には、`bash`、`node`、`python`、`curl` などの広い許可ルールは置かず、ターミナルサンドボックス有効（`enableTerminalSandbox: true`）かつ `proceed-in-sandbox` を基本にします。また `~/.gemini/config/plugins/` 配下には各プラグインの `auth.json` が保存されるため、Git 管理対象には含めません。
+`cli-settings.json` の `permissions.allow` には、`bash`、`node`、`python`、`curl` などの広いコマンド許可ルールは置かず、`agentMode: ""`・ターミナルサンドボックス有効（`enableTerminalSandbox: true`）・`proceed-in-sandbox` を基本にし、必要な公式ドキュメント等のドメインだけを `read_url(...)` で許可します。また `~/.gemini/config/plugins/` 配下には各プラグインの `auth.json` が保存されるため、Git 管理対象には含めません。
 
 ## 新しい設定を管理対象に追加する
 

@@ -106,9 +106,9 @@ Antigravity 本体アプリ（`antigravity`）と CLI（`antigravity-cli` / `agy
 
 Antigravity 向けの汎用 AI エージェント指示は `.config/antigravity/AGENTS.md` に置き、`setup.sh` で `~/.gemini/config/AGENTS.md` へシンボリックリンクします。
 
-Antigravity アプリ・共通エージェントの最小初期設定は `.config/antigravity/config.json` に置き、`~/.gemini/config/config.json` が存在しない場合にだけコピーします。実運用ではプラグイン導入履歴やホスト名などのマシン固有状態が追記されるため、既存ファイルは上書きしません。初期 seed ではターミナルサンドボックスを有効化し、ワークスペース外のファイルアクセスは確認（`AGENT_SETTING_POLICY_ASK`）とします。
+Antigravity アプリ・共通エージェントの最小初期設定は `.config/antigravity/config.json` に置き、`~/.gemini/config/config.json` が存在しない場合にだけコピーします。実運用ではプラグイン導入履歴やホスト名などのマシン固有状態が追記されるため、既存ファイルは上書きしません。初期 seed では `AGENT_PERMISSION_PRESET_REQUEST_REVIEW` と `CASCADE_COMMANDS_AUTO_EXECUTION_PROCEED_IN_SANDBOX`、ターミナルサンドボックス有効（`enableTerminalSandbox: true`）、ワークスペース外アクセス確認（`AGENT_SETTING_POLICY_ASK`）とし、サンドボックス内は自動進行・サンドボックス外は毎回確認する運用にします。
 
-`agy` CLI の最小初期設定は `.config/antigravity/cli-settings.json` に置き、`~/.gemini/antigravity-cli/settings.json` が存在しない場合にだけコピーします。対話承認時にローカル許可ルールが `permissions.allow` へ追記されるためシンボリックリンクにはせず、初期 seed ではサンドボックス内自動進行（`proceed-in-sandbox`）と空の `permissions` リストのみを置きます。
+`agy` CLI の最小初期設定は `.config/antigravity/cli-settings.json` に置き、`~/.gemini/antigravity-cli/settings.json` が存在しない場合にだけコピーします。対話承認時にローカル許可ルールが `permissions.allow` へ追記されるためシンボリックリンクにはせず、初期 seed では `agentMode: ""`、`enableTerminalSandbox: true`、`toolPermission: "proceed-in-sandbox"` を基本とし、`permissions.allow` には公式ドキュメント参照用の `read_url(antigravity.google)` のみを置きます。
 
 ### 共通の境界
 
